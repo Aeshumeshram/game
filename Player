@@ -1,0 +1,124 @@
+{
+  "name": "Player",
+  "type": "object",
+  "properties": {
+    "character_name": {
+      "type": "string",
+      "description": "Player's character name"
+    },
+    "character_type": {
+      "type": "string",
+      "enum": [
+        "soldier",
+        "medic",
+        "engineer",
+        "scout"
+      ],
+      "default": "soldier",
+      "description": "Character class"
+    },
+    "level": {
+      "type": "number",
+      "default": 1,
+      "description": "Player level"
+    },
+    "experience": {
+      "type": "number",
+      "default": 0,
+      "description": "Experience points"
+    },
+    "health": {
+      "type": "number",
+      "default": 100,
+      "description": "Current health"
+    },
+    "max_health": {
+      "type": "number",
+      "default": 100,
+      "description": "Maximum health"
+    },
+    "stamina": {
+      "type": "number",
+      "default": 100,
+      "description": "Current stamina"
+    },
+    "coins": {
+      "type": "number",
+      "default": 100,
+      "description": "Currency for shop"
+    },
+    "current_weapon": {
+      "type": "string",
+      "default": "pistol",
+      "description": "Currently equipped weapon"
+    },
+    "inventory": {
+      "type": "object",
+      "properties": {
+        "weapons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "pistol"
+          ]
+        },
+        "ammo": {
+          "type": "object",
+          "default": {
+            "pistol": 30,
+            "rifle": 0,
+            "shotgun": 0
+          }
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "first_aid_kit"
+          ]
+        }
+      }
+    },
+    "position": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number",
+          "default": 0
+        },
+        "y": {
+          "type": "number",
+          "default": 0
+        },
+        "z": {
+          "type": "number",
+          "default": 0
+        }
+      }
+    },
+    "game_progress": {
+      "type": "object",
+      "properties": {
+        "current_wave": {
+          "type": "number",
+          "default": 1
+        },
+        "enemies_defeated": {
+          "type": "number",
+          "default": 0
+        },
+        "play_time": {
+          "type": "number",
+          "default": 0
+        }
+      }
+    }
+  },
+  "required": [
+    "character_name"
+  ]
+}

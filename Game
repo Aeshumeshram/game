@@ -1,0 +1,331 @@
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import { Player, User } from "@/entities/all";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { Badge } from "@/components/ui/badge";
+import { 
+  Heart, 
+  Zap, 
+  Target, 
+  Package, 
+  Pause, 
+  Play,
+  Volume2,
+  VolumeX,
+  Settings,
+  Home,
+  AlertCircle
+} from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Link } from "react-router-dom";
+import { createPageUrl } from "@/utils";
+
+import GameEngine from "../components/game/GameEngine";
+import GameHUD from "../components/game/GameHUD";
+import PauseMenu from "../components/game/PauseMenu";
+import GameOver from "../components/game/GameOver";
+import WeaponSelector from "../components/game/WeaponSelector";
+
+export default function Game() {
+  const [gameState, setGameState] = useState("loading"); // loading, playing, paused, gameover
+  const [player, setPlayer] = useState(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isGuestMode, setIsGuestMode] = useState(false);
+  const [gameStats, setGameStats] = useState({
+    wave: 1,
+    enemiesKilled: 0,
+    score: 0,
+    timeElapsed: 0
+  });
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const gameEngineRef = useRef(null);
+  const urlParams = new URLSearchParams(window.location.search);
+  const characterId = urlParams.get('character');
+
+  const initializeGame = useCallback(async () => {
+    try {
+      // Check authentication first
+      let currentUser = null;
+      let userAuthenticated = false;
+      let guestMode = false;
+      
+      try {
+        currentUser = await User.me();
+        userAuthenticated = true;
+      } catch (error) {
+        // User not authenticated - use guest mode
+        userAuthenticated = false;
+        guestMode = true;
+      }
+      
+      setIsAuthenticated(userAuthenticated);
+      setIsGuestMode(guestMode);
+
+      let playerData;
+      
+      if (userAuthenticated && characterId) {
+        // Load specific character for authenticated user
+        const players = await Player.list();
+        playerData = players.find(p => p.id === characterId);
+      } else if (userAuthenticated) {
+        // Load most recent character for authenticated user
+        const players = await Player.list('-updated_date', 1);
+        if (players.length > 0) {
+          playerData = players[0];
+        } else {
+          // Create default character for authenticated user
+          playerData = await Player.create({
+            character_name: "Survivor",
+            character_type: "soldier",
+            health: 100,
+            max_health: 100,
+            coins: 100,
+            inventory: {
+              weapons: ["pistol"],
+              ammo: {"pistol": 30, "rifle": 0, "shotgun": 0},
+              items: ["first_aid_kit"]
+            }
+          });
+        }
+      } else {
+        // Guest mode - create temporary player data
+        playerData = {
+          id: "guest",
+          character_name: "Guest Survivor",
+          character_type: "soldier",
+          level: 1,
+          experience: 0,
+          health: 100,
+          max_health: 100,
+          stamina: 100,
+          coins: 100,
+          current_weapon: "pistol",
+          inventory: {
+            weapons: ["pistol"],
+            ammo: {"pistol": 30, "rifle": 0, "shotgun": 0},
+            items: ["first_aid_kit"]
+          },
+          game_progress: {
+            current_wave: 1,
+            enemies_defeated: 0,
+            play_time: 0
+          }
+        };
+      }
+      
+      if (playerData) {
+        setPlayer(playerData);
+        setGameStats({
+          wave: playerData.game_progress?.current_wave || 1,
+          enemiesKilled: playerData.game_progress?.enemies_defeated || 0,
+          score: playerData.experience || 0,
+          timeElapsed: playerData.game_progress?.play_time || 0
+        });
+      }
+      
+      setGameState("playing");
+    } catch (error) {
+      console.error("Error initializing game:", error);
+      setGameState("gameover");
+    }
+  }, [characterId]);
+
+  useEffect(() => {
+    initializeGame();
+    
+    // Cleanup on unmount
+    return () => {
+      const currentGameEngine = gameEngineRef.current;
+      if (currentGameEngine) {
+        currentGameEngine.cleanup();
+      }
+    };
+  }, [initializeGame]);
+
+  const saveGame = async () => {
+    if (!player || isGuestMode) return;
+    
+    try {
+      await Player.update(player.id, {
+        health: player.health,
+        experience: gameStats.score,
+        coins: player.coins,
+        game_progress: {
+          current_wave: gameStats.wave,
+          enemies_defeated: gameStats.enemiesKilled,
+          play_time: gameStats.timeElapsed
+        }
+      });
+    } catch (error) {
+      console.error("Error saving game:", error);
+    }
+  };
+
+  const pauseGame = () => {
+    setGameState("paused");
+    if (gameEngineRef.current) {
+      gameEngineRef.current.pause();
+    }
+  };
+
+  const resumeGame = () => {
+    setGameState("playing");
+    if (gameEngineRef.current) {
+      gameEngineRef.current.resume();
+    }
+  };
+
+  const restartGame = async () => {
+    if (player) {
+      const resetPlayer = {
+        ...player,
+        health: player.max_health,
+        game_progress: {
+          current_wave: 1,
+          enemies_defeated: 0,
+          play_time: 0
+        }
+      };
+      setPlayer(resetPlayer);
+      setGameStats({
+        wave: 1,
+        enemiesKilled: 0,
+        score: 0,
+        timeElapsed: 0
+      });
+      if (!isGuestMode) {
+        await Player.update(player.id, resetPlayer);
+      }
+    }
+    setGameState("playing");
+  };
+
+  const handlePlayerDamage = (damage) => {
+    if (!player) return;
+    
+    const newHealth = Math.max(0, player.health - damage);
+    const updatedPlayer = { ...player, health: newHealth };
+    setPlayer(updatedPlayer);
+    
+    if (newHealth <= 0) {
+      setGameState("gameover");
+      if (!isGuestMode) {
+        saveGame();
+      }
+    }
+  };
+
+  const handleEnemyKilled = () => {
+    setGameStats(prev => ({
+      ...prev,
+      enemiesKilled: prev.enemiesKilled + 1,
+      score: prev.score + 10
+    }));
+  };
+
+  const handleWaveComplete = () => {
+    setGameStats(prev => ({
+      ...prev,
+      wave: prev.wave + 1
+    }));
+    
+    // Give rewards for completing wave
+    if (player) {
+      setPlayer(prev => ({
+        ...prev,
+        coins: prev.coins + 50
+      }));
+    }
+  };
+
+  if (gameState === "loading" || !player) {
+    return (
+      <div className="w-full h-screen bg-black flex items-center justify-center">
+        <div className="text-center">
+          <motion.div
+            animate={{ rotate: 360 }}
+            transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+            className="w-16 h-16 border-4 border-red-600 border-t-transparent rounded-full mx-auto mb-4"
+          />
+          <h2 className="text-white text-xl font-bold">Loading Game...</h2>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-full h-screen relative overflow-hidden bg-black">
+      {/* Guest Mode Warning */}
+      {isGuestMode && (
+        <div className="absolute top-4 left-1/2 transform -translate-x-1/2 z-20">
+          <div className="bg-yellow-600/90 text-black px-4 py-2 rounded-lg flex items-center gap-2 text-sm">
+            <AlertCircle className="w-4 h-4" />
+            Guest Mode - Progress won't be saved
+          </div>
+        </div>
+      )}
+
+      {/* 3D Game World */}
+      <div className="absolute inset-0">
+        <GameEngine
+          ref={gameEngineRef}
+          gameState={gameState}
+          player={player}
+          onPlayerDamage={handlePlayerDamage}
+          onEnemyKilled={handleEnemyKilled}
+          onWaveComplete={handleWaveComplete}
+          gameStats={gameStats}
+        />
+      </div>
+
+      {/* Game HUD */}
+      {gameState === "playing" && (
+        <GameHUD
+          player={player}
+          gameStats={gameStats}
+          onPause={pauseGame}
+          soundEnabled={soundEnabled}
+          onSoundToggle={() => setSoundEnabled(!soundEnabled)}
+        />
+      )}
+
+      {/* Pause Menu */}
+      <AnimatePresence>
+        {gameState === "paused" && (
+          <PauseMenu
+            onResume={resumeGame}
+            onSave={isGuestMode ? null : saveGame}
+            onRestart={restartGame}
+            soundEnabled={soundEnabled}
+            onSoundToggle={() => setSoundEnabled(!soundEnabled)}
+            isGuestMode={isGuestMode}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Game Over Screen */}
+      <AnimatePresence>
+        {gameState === "gameover" && (
+          <GameOver
+            gameStats={gameStats}
+            player={player}
+            onRestart={restartGame}
+            onMainMenu={() => window.location.href = createPageUrl("Home")}
+            isGuestMode={isGuestMode}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Weapon Selector */}
+      {gameState === "playing" && (
+        <WeaponSelector
+          player={player}
+          onWeaponChange={(weapon) => {
+            setPlayer(prev => ({ ...prev, current_weapon: weapon }));
+          }}
+        />
+      )}
+    </div>
+  );
+}

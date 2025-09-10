@@ -1,0 +1,51 @@
+import React, { useState, useEffect } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { createPageUrl } from "@/utils";
+import { User } from "@/entities/all";
+import { Gamepad2, Settings, Users, Home, ShoppingCart, LogOut, LogIn } from "lucide-react";
+
+export default function Layout({ children, currentPageName }) {
+  const location = useLocation();
+  const isGameActive = currentPageName === "Game";
+  const [user, setUser] = useState(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+  useEffect(() => {
+    checkAuth();
+  }, []);
+
+  const checkAuth = async () => {
+    try {
+      const currentUser = await User.me();
+      setUser(currentUser);
+      setIsAuthenticated(true);
+    } catch (error) {
+      setIsAuthenticated(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await User.logout();
+      setUser(null);
+      setIsAuthenticated(false);
+      window.location.href = createPageUrl("Home");
+    } catch (error) {
+      console.error("Logout error:", error);
+    }
+  };
+
+  const handleLogin = async () => {
+    try {
+      await User.loginWithRedirect(window.location.href);
+    } catch (error) {
+      console.error("Login error:", error);
+    }
+  };
+
+  if (isGameActive) {
+    return <div className="w-full h-screen overflow-hidden">{children}</div>;
+  }
+
+  return (
+ 

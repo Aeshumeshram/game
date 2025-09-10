@@ -1,0 +1,119 @@
+import React from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { RotateCcw, Home, Trophy, Target, Clock, Award } from "lucide-react";
+import { motion } from "framer-motion";
+
+export default function GameOver({ gameStats, player, onRestart, onMainMenu }) {
+  const formatTime = (seconds) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const getPerformanceRating = () => {
+    const score = gameStats.score;
+    if (score > 500) return { rating: "S", color: "text-yellow-400", desc: "Legendary" };
+    if (score > 300) return { rating: "A", color: "text-green-400", desc: "Excellent" };
+    if (score > 150) return { rating: "B", color: "text-blue-400", desc: "Good" };
+    if (score > 50) return { rating: "C", color: "text-gray-400", desc: "Average" };
+    return { rating: "D", color: "text-red-400", desc: "Try Again" };
+  };
+
+  const performance = getPerformanceRating();
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="absolute inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center z-50"
+    >
+      <motion.div
+        initial={{ scale: 0.8, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ type: "spring", damping: 15 }}
+      >
+        <Card className="bg-gradient-to-br from-gray-900 to-black border-red-900">
+          <CardHeader className="text-center">
+            <motion.div
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{ delay: 0.3, type: "spring" }}
+              className="mx-auto w-24 h-24 bg-gradient-to-r from-red-600 to-red-800 rounded-full flex items-center justify-center mb-4"
+            >
+              <Trophy className="w-12 h-12 text-white" />
+            </motion.div>
+            <CardTitle className="text-3xl font-bold text-red-500 mb-2">
+              GAME OVER
+            </CardTitle>
+            <Badge className={`${performance.color} bg-transparent border text-lg px-4 py-1`}>
+              Rank {performance.rating} - {performance.desc}
+            </Badge>
+          </CardHeader>
+          
+          <CardContent className="space-y-6 w-96">
+            {/* Character Info */}
+            <div className="text-center text-white">
+              <h3 className="text-lg font-bold">{player.character_name}</h3>
+              <p className="text-gray-400 capitalize">{player.character_type}</p>
+            </div>
+
+            {/* Stats Grid */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="bg-black/50 rounded-lg p-3 text-center">
+                <Target className="w-6 h-6 text-red-400 mx-auto mb-1" />
+                <div className="text-white font-bold text-lg">{gameStats.enemiesKilled}</div>
+                <div className="text-gray-400 text-xs">Enemies Killed</div>
+              </div>
+              
+              <div className="bg-black/50 rounded-lg p-3 text-center">
+                <Award className="w-6 h-6 text-blue-400 mx-auto mb-1" />
+                <div className="text-white font-bold text-lg">{gameStats.score}</div>
+                <div className="text-gray-400 text-xs">Total Score</div>
+              </div>
+              
+              <div className="bg-black/50 rounded-lg p-3 text-center">
+                <motion.div
+                  animate={{ rotate: 360 }}
+                  transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+                >
+                  <Clock className="w-6 h-6 text-green-400 mx-auto mb-1" />
+                </motion.div>
+                <div className="text-white font-bold text-lg">{formatTime(gameStats.timeElapsed)}</div>
+                <div className="text-gray-400 text-xs">Survival Time</div>
+              </div>
+              
+              <div className="bg-black/50 rounded-lg p-3 text-center">
+                <div className="text-purple-400 text-2xl font-bold mx-auto mb-1">{gameStats.wave}</div>
+                <div className="text-white font-bold text-lg">Wave</div>
+                <div className="text-gray-400 text-xs">Reached</div>
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="space-y-3">
+              <Button
+                onClick={onRestart}
+                className="w-full bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white font-bold py-3 flex items-center justify-center gap-2"
+              >
+                <RotateCcw className="w-5 h-5" />
+                Try Again
+              </Button>
+              
+              <Button
+                onClick={onMainMenu}
+                variant="outline"
+                className="w-full border-gray-600 text-gray-300 hover:bg-gray-800 hover:text-white flex items-center justify-center gap-2"
+              >
+                <Home className="w-5 h-5" />
+                Main Menu
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </motion.div>
+    </motion.div>
+  );
+}

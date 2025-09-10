@@ -1,0 +1,51 @@
+{
+  "name": "GameSettings",
+  "type": "object",
+  "properties": {
+    "difficulty": {
+      "type": "string",
+      "enum": [
+        "easy",
+        "normal",
+        "hard",
+        "nightmare"
+      ],
+      "default": "normal"
+    },
+    "sound_enabled": {
+      "type": "boolean",
+      "default": true
+    },
+    "graphics_quality": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "default": "medium"
+    },
+    "controls": {
+      "type": "object",
+      "properties": {
+        "mouse_sensitivity": {
+          "type": "number",
+          "default": 0.5
+        },
+        "key_bindings": {
+          "type": "object",
+          "default": {
+            "move_forward": "KeyW",
+            "move_backward": "KeyS",
+            "move_left": "KeyA",
+            "move_right": "KeyD",
+            "shoot": "mouse_left",
+            "reload": "KeyR",
+            "inventory": "KeyI"
+          }
+        }
+      }
+    }
+  },
+  "required": []
+}

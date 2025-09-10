@@ -1,0 +1,254 @@
+import React, { useEffect, useState, useCallback } from "react";
+import { Link } from "react-router-dom";
+import { createPageUrl } from "@/utils";
+import { Player, User } from "@/entities/all";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Play, Users, Target, Award, Clock, Skull, LogIn } from "lucide-react";
+import { motion } from "framer-motion";
+
+export default function Home() {
+  const [playerStats, setPlayerStats] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [user, setUser] = useState(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+  const loadPlayerStats = useCallback(async () => {
+    try {
+      const players = await Player.list('-updated_date', 1);
+      if (players.length > 0) {
+        setPlayerStats(players[0]);
+      }
+    } catch (error) {
+      console.error("Error loading player stats:", error);
+    }
+  }, []);
+
+  const checkAuthAndLoadData = useCallback(async () => {
+    try {
+      const currentUser = await User.me();
+      setUser(currentUser);
+      setIsAuthenticated(true);
+      await loadPlayerStats();
+    } catch (error) {
+      // User is not authenticated
+      setIsAuthenticated(false);
+    }
+    setIsLoading(false);
+  }, [loadPlayerStats]);
+
+  useEffect(() => {
+    checkAuthAndLoadData();
+  }, [checkAuthAndLoadData]);
+
+  const handleLogin = async () => {
+    try {
+      await User.loginWithRedirect(window.location.href);
+    } catch (error) {
+      console.error("Login error:", error);
+    }
+  };
+
+  const stats = [
+    {
+      icon: Target,
+      label: "Enemies Defeated",
+      value: playerStats?.game_progress?.enemies_defeated || 0,
+      color: "text-red-400"
+    },
+    {
+      icon: Award,
+      label: "Current Level",
+      value: playerStats?.level || 1,
+      color: "text-yellow-400"
+    },
+    {
+      icon: Clock,
+      label: "Play Time",
+      value: `${Math.floor((playerStats?.game_progress?.play_time || 0) / 60)}m`,
+      color: "text-blue-400"
+    },
+    {
+      icon: Skull,
+      label: "Current Wave",
+      value: playerStats?.game_progress?.current_wave || 1,
+      color: "text-purple-400"
+    }
+  ];
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-gray-900 via-black to-gray-900 flex items-center justify-center">
+        <div className="text-center">
+          <motion.div
+            animate={{ rotate: 360 }}
+            transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+            className="w-16 h-16 border-4 border-red-600 border-t-transparent rounded-full mx-auto mb-4"
+          />
+          <h2 className="text-white text-xl font-bold">Loading...</h2>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-gray-900 via-black to-gray-900">
+      {/* Hero Section */}
+      <section className="relative h-screen flex items-center justify-center overflow-hidden">
+        <div 
+          className="absolute inset-0 bg-cover bg-center opacity-20"
+          style={{
+            backgroundImage: "url('https://images.unsplash.com/photo-1581833971358-2c8b550f87b3?w=1920&h=1080&fit=crop')"
+          }}
+        />
+        
+        <div className="relative z-10 text-center max-w-4xl mx-auto px-4">
+          <motion.div
+            initial={{ opacity: 0, y: 50 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 1 }}
+          >
+            <h1 className="text-6xl md:text-8xl font-black mb-6 text-glow bg-gradient-to-r from-red-500 via-red-600 to-red-700 bg-clip-text text-transparent">
+              SURVIVAL ZONE
+            </h1>
+            <p className="text-xl md:text-2xl text-gray-300 mb-8 max-w-2xl mx-auto">
+              Fight for survival in a post-apocalyptic world. Upgrade your weapons, battle endless waves of enemies, and prove you have what it takes.
+            </p>
+            
+            {!isAuthenticated ? (
+              <div className="space-y-4">
+                <p className="text-gray-400 mb-6">Sign in to save your progress and access all features</p>
+                <Button
+                  onClick={handleLogin}
+                  className="game-glow bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white px-8 py-4 text-lg font-bold rounded-xl transition-all duration-300 transform hover:scale-105"
+                >
+                  <LogIn className="w-6 h-6 mr-3" />
+                  Sign In to Play
+                </Button>
+                <p className="text-sm text-gray-500">Or play as guest (progress won't be saved)</p>
+                <Link to={createPageUrl("Game")}>
+                  <Button variant="outline" className="border-gray-600 text-gray-300 hover:bg-gray-800 hover:text-white px-8 py-3 text-lg font-bold rounded-xl transition-all duration-300">
+                    <Play className="w-5 h-5 mr-2" />
+                    Play as Guest
+                  </Button>
+                </Link>
+              </div>
+            ) : (
+              <div>
+                <div className="mb-6">
+                  <p className="text-green-400 mb-2">Welcome back, {user?.full_name || 'Survivor'}!</p>
+                </div>
+                
+                <div className="flex flex-col sm:flex-row gap-4 justify-center mb-12">
+                  <Link to={createPageUrl("Game")}>
+                    <Button className="game-glow bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white px-8 py-4 text-lg font-bold rounded-xl transition-all duration-300 transform hover:scale-105">
+                      <Play className="w-6 h-6 mr-3" />
+                      START GAME
+                    </Button>
+                  </Link>
+                  
+                  <Link to={createPageUrl("CharacterSelect")}>
+                    <Button variant="outline" className="border-red-600 text-red-400 hover:bg-red-600 hover:text-white px-8 py-4 text-lg font-bold rounded-xl transition-all duration-300">
+                      <Users className="w-6 h-6 mr-3" />
+                      SELECT CHARACTER
+                    </Button>
+                  </Link>
+                </div>
+
+                {/* Quick Stats - only show for authenticated users */}
+                {playerStats && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 30 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.5 }}
+                    className="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-2xl mx-auto"
+                  >
+                    {stats.map((stat, index) => (
+                      <Card key={index} className="bg-black/40 border-gray-800 backdrop-blur-sm">
+                        <CardContent className="p-4 text-center">
+                          <stat.icon className={`w-8 h-8 mx-auto mb-2 ${stat.color}`} />
+                          <p className="text-2xl font-bold text-white">{stat.value}</p>
+                          <p className="text-xs text-gray-400">{stat.label}</p>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </motion.div>
+                )}
+              </div>
+            )}
+          </motion.div>
+        </div>
+
+        {/* Floating particles effect */}
+        <div className="absolute inset-0 pointer-events-none">
+          {[...Array(20)].map((_, i) => (
+            <motion.div
+              key={i}
+              className="absolute w-1 h-1 bg-red-500/30 rounded-full"
+              animate={{
+                x: [0, Math.random() * 100 - 50],
+                y: [0, Math.random() * 100 - 50],
+                opacity: [0, 1, 0],
+              }}
+              transition={{
+                duration: Math.random() * 5 + 3,
+                repeat: Infinity,
+                ease: "easeInOut"
+              }}
+              style={{
+                left: `${Math.random() * 100}%`,
+                top: `${Math.random() * 100}%`,
+              }}
+            />
+          ))}
+        </div>
+      </section>
+
+      {/* Features Section */}
+      <section className="py-20 px-4">
+        <div className="max-w-6xl mx-auto">
+          <h2 className="text-4xl font-bold text-center mb-16 text-white">
+            Game Features
+          </h2>
+          
+          <div className="grid md:grid-cols-3 gap-8">
+            {[
+              {
+                icon: Target,
+                title: "Combat System",
+                description: "Advanced 3D combat with multiple weapon types and upgrade paths."
+              },
+              {
+                icon: Users,
+                title: "Character Classes",
+                description: "Choose from different character types, each with unique abilities and stats."
+              },
+              {
+                icon: Award,
+                title: "Progressive Difficulty",
+                description: "Face increasingly challenging enemies as you advance through waves."
+              }
+            ].map((feature, index) => (
+              <motion.div
+                key={index}
+                initial={{ opacity: 0, y: 30 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.2 }}
+              >
+                <Card className="bg-gradient-to-b from-gray-800 to-gray-900 border-gray-700 hover:border-red-600 transition-all duration-300 transform hover:scale-105">
+                  <CardHeader>
+                    <feature.icon className="w-12 h-12 text-red-500 mb-4" />
+                    <CardTitle className="text-xl text-white">{feature.title}</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-gray-300">{feature.description}</p>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

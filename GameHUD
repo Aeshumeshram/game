@@ -1,0 +1,145 @@
+import React from "react";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { Badge } from "@/components/ui/badge";
+import { Heart, Zap, Target, Coins, Volume2, VolumeX, Pause } from "lucide-react";
+import { motion } from "framer-motion";
+
+export default function GameHUD({ 
+  player, 
+  gameStats, 
+  onPause, 
+  soundEnabled, 
+  onSoundToggle 
+}) {
+  const healthPercentage = (player.health / player.max_health) * 100;
+  const staminaPercentage = (player.stamina / 100) * 100;
+
+  return (
+    <>
+      {/* Top HUD */}
+      <div className="absolute top-4 left-4 right-4 flex justify-between items-start z-10">
+        {/* Player Stats */}
+        <motion.div
+          initial={{ opacity: 0, x: -50 }}
+          animate={{ opacity: 1, x: 0 }}
+          className="bg-black/70 backdrop-blur-sm rounded-lg p-4 space-y-2"
+        >
+          <div className="flex items-center gap-2">
+            <Heart className="w-5 h-5 text-red-500" />
+            <div className="w-32">
+              <Progress 
+                value={healthPercentage} 
+                className="h-2"
+              />
+            </div>
+            <span className="text-white text-sm font-bold min-w-[60px]">
+              {player.health}/{player.max_health}
+            </span>
+          </div>
+          
+          <div className="flex items-center gap-2">
+            <Zap className="w-5 h-5 text-blue-500" />
+            <div className="w-32">
+              <Progress 
+                value={staminaPercentage} 
+                className="h-2"
+              />
+            </div>
+            <span className="text-white text-sm font-bold min-w-[60px]">
+              {player.stamina}/100
+            </span>
+          </div>
+
+          <div className="flex items-center gap-4 mt-2">
+            <div className="flex items-center gap-1">
+              <Coins className="w-4 h-4 text-yellow-500" />
+              <span className="text-white text-sm font-bold">{player.coins}</span>
+            </div>
+            <Badge variant="outline" className="text-white border-white">
+              {player.character_type}
+            </Badge>
+          </div>
+        </motion.div>
+
+        {/* Game Stats */}
+        <motion.div
+          initial={{ opacity: 0, y: -50 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="bg-black/70 backdrop-blur-sm rounded-lg p-4 text-center"
+        >
+          <div className="text-white">
+            <div className="text-2xl font-bold text-red-500">WAVE {gameStats.wave}</div>
+            <div className="text-sm text-gray-300">
+              Enemies: {gameStats.enemiesKilled}
+            </div>
+            <div className="text-sm text-gray-300">
+              Score: {gameStats.score}
+            </div>
+          </div>
+        </motion.div>
+
+        {/* Controls */}
+        <motion.div
+          initial={{ opacity: 0, x: 50 }}
+          animate={{ opacity: 1, x: 0 }}
+          className="bg-black/70 backdrop-blur-sm rounded-lg p-2 flex gap-2"
+        >
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onSoundToggle}
+            className="text-white hover:bg-white/20"
+          >
+            {soundEnabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
+          </Button>
+          
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onPause}
+            className="text-white hover:bg-white/20"
+          >
+            <Pause className="w-5 h-5" />
+          </Button>
+        </motion.div>
+      </div>
+
+      {/* Crosshair */}
+      <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 pointer-events-none z-10">
+        <div className="w-6 h-6 border border-red-500 rounded-full opacity-60">
+          <div className="absolute top-1/2 left-1/2 w-1 h-1 bg-red-500 transform -translate-x-1/2 -translate-y-1/2 rounded-full"></div>
+        </div>
+      </div>
+
+      {/* Bottom HUD - Weapon Info */}
+      <div className="absolute bottom-4 left-4 right-4 z-10">
+        <motion.div
+          initial={{ opacity: 0, y: 50 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="bg-black/70 backdrop-blur-sm rounded-lg p-4 max-w-sm"
+        >
+          <div className="flex items-center justify-between text-white">
+            <div>
+              <div className="text-lg font-bold capitalize">{player.current_weapon}</div>
+              <div className="text-sm text-gray-300">
+                Ammo: {player.inventory?.ammo?.[player.current_weapon] || 0}
+              </div>
+            </div>
+            <Target className="w-8 h-8 text-red-500" />
+          </div>
+        </motion.div>
+
+        {/* Controls Help */}
+        <div className="absolute bottom-0 right-0 bg-black/50 backdrop-blur-sm rounded-lg p-3 text-xs text-white">
+          <div className="space-y-1">
+            <div>WASD - Move</div>
+            <div>Mouse - Look</div>
+            <div>Click - Shoot</div>
+            <div>ESC - Pause</div>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}

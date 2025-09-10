@@ -1,0 +1,225 @@
+import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { createPageUrl } from "@/utils";
+import { Player, User } from "@/entities/all";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Shield, Heart, Zap, Eye } from "lucide-react";
+import { motion } from "framer-motion";
+
+const characterTypes = {
+  soldier: {
+    name: "Soldier",
+    icon: Shield,
+    description: "Balanced fighter with good health and weapon skills",
+    stats: { health: 120, stamina: 100, damage: 110, speed: 90 },
+    color: "from-green-600 to-green-800",
+    specialty: "Combat Expert"
+  },
+  medic: {
+    name: "Medic",
+    icon: Heart,
+    description: "High health regeneration and healing abilities",
+    stats: { health: 140, stamina: 80, damage: 80, speed: 95 },
+    color: "from-blue-600 to-blue-800",
+    specialty: "Healing Master"
+  },
+  engineer: {
+    name: "Engineer",
+    icon: Zap,
+    description: "Enhanced weapon upgrades and crafting abilities",
+    stats: { health: 100, stamina: 110, damage: 100, speed: 85 },
+    color: "from-yellow-600 to-yellow-800",
+    specialty: "Tech Specialist"
+  },
+  scout: {
+    name: "Scout",
+    icon: Eye,
+    description: "Fast movement and enhanced detection abilities",
+    stats: { health: 90, stamina: 140, damage: 95, speed: 130 },
+    color: "from-purple-600 to-purple-800",
+    specialty: "Speed Demon"
+  }
+};
+
+export default function CharacterSelect() {
+  const navigate = useNavigate();
+  const [selectedType, setSelectedType] = useState("soldier");
+  const [characterName, setCharacterName] = useState("");
+  const [existingPlayers, setExistingPlayers] = useState([]);
+  const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    loadExistingPlayers();
+  }, []);
+
+  const loadExistingPlayers = async () => {
+    try {
+      const players = await Player.list('-updated_date', 5);
+      setExistingPlayers(players);
+    } catch (error) {
+      console.error("Error loading players:", error);
+    }
+  };
+
+  const createCharacter = async () => {
+    if (!characterName.trim()) return;
+
+    setIsLoading(true);
+    try {
+      const user = await User.me();
+      await Player.create({
+        character_name: characterName,
+        character_type: selectedType,
+        max_health: characterTypes[selectedType].stats.health,
+        health: characterTypes[selectedType].stats.health,
+        created_by: user.email
+      });
+      navigate(createPageUrl("Game"));
+    } catch (error) {
+      console.error("Error creating character:", error);
+    }
+    setIsLoading(false);
+  };
+
+  const selectExistingCharacter = async (player) => {
+    navigate(createPageUrl("Game") + `?character=${player.id}`);
+  };
+
+  return (
+    <div className="min-h-screen p-8 bg-gradient-to-b from-gray-900 to-black">
+      <div className="max-w-6xl mx-auto">
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="text-center mb-12"
+        >
+          <h1 className="text-4xl font-bold text-white mb-4">Choose Your Character</h1>
+          <p className="text-gray-400 text-lg">Select a character class and start your survival journey</p>
+        </motion.div>
+
+        {/* Existing Characters */}
+        {existingPlayers.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.2 }}
+            className="mb-12"
+          >
+            <h2 className="text-2xl font-bold text-white mb-6">Continue Game</h2>
+            <div className="grid md:grid-cols-3 gap-4">
+              {existingPlayers.map((player, index) => (
+                <Card 
+                  key={player.id}
+                  className="bg-gray-800 border-gray-700 hover:border-red-600 cursor-pointer transition-all duration-300 transform hover:scale-105"
+                  onClick={() => selectExistingCharacter(player)}
+                >
+                  <CardHeader className="pb-2">
+                    <div className="flex items-center gap-3">
+                      {React.createElement(characterTypes[player.character_type].icon, {
+                        className: "w-8 h-8 text-red-400"
+                      })}
+                      <div>
+                        <CardTitle className="text-white text-lg">{player.character_name}</CardTitle>
+                        <Badge className={`bg-gradient-to-r ${characterTypes[player.character_type].color} text-white`}>
+                          {characterTypes[player.character_type].name}
+                        </Badge>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-sm text-gray-400 space-y-1">
+                      <p>Level: {player.level}</p>
+                      <p>Wave: {player.game_progress?.current_wave || 1}</p>
+                      <p>Coins: {player.coins}</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </motion.div>
+        )}
+
+        {/* Create New Character */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.4 }}
+        >
+          <h2 className="text-2xl font-bold text-white mb-6">Create New Character</h2>
+          
+          {/* Character Classes */}
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            {Object.entries(characterTypes).map(([type, char]) => (
+              <motion.div
+                key={type}
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+              >
+                <Card 
+                  className={`cursor-pointer transition-all duration-300 ${
+                    selectedType === type 
+                      ? 'ring-2 ring-red-500 bg-gradient-to-br from-gray-800 to-gray-900' 
+                      : 'bg-gray-800 border-gray-700 hover:border-gray-600'
+                  }`}
+                  onClick={() => setSelectedType(type)}
+                >
+                  <CardHeader className="text-center">
+                    <div className={`w-16 h-16 mx-auto rounded-full bg-gradient-to-r ${char.color} flex items-center justify-center mb-4`}>
+                      <char.icon className="w-8 h-8 text-white" />
+                    </div>
+                    <CardTitle className="text-white">{char.name}</CardTitle>
+                    <Badge variant="outline" className="text-gray-400 border-gray-600">
+                      {char.specialty}
+                    </Badge>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-gray-400 text-sm mb-4">{char.description}</p>
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div className="text-center">
+                        <div className="text-red-400 font-bold">{char.stats.health}</div>
+                        <div className="text-gray-500">Health</div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-blue-400 font-bold">{char.stats.stamina}</div>
+                        <div className="text-gray-500">Stamina</div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-yellow-400 font-bold">{char.stats.damage}</div>
+                        <div className="text-gray-500">Damage</div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-green-400 font-bold">{char.stats.speed}</div>
+                        <div className="text-gray-500">Speed</div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            ))}
+          </div>
+
+          {/* Character Name Input */}
+          <div className="max-w-md mx-auto">
+            <Input
+              placeholder="Enter character name"
+              value={characterName}
+              onChange={(e) => setCharacterName(e.target.value)}
+              className="bg-gray-800 border-gray-600 text-white placeholder-gray-400 mb-6 text-center text-lg py-3"
+            />
+            
+            <Button 
+              onClick={createCharacter}
+              disabled={!characterName.trim() || isLoading}
+              className="w-full game-glow bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white py-3 text-lg font-bold rounded-xl transition-all duration-300"
+            >
+              {isLoading ? "Creating Character..." : "Start Your Journey"}
+            </Button>
+          </div>
+        </motion.div>
+      </div>
+    </div>
+  );
+}
